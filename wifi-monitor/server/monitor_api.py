@@ -25,7 +25,7 @@ def read_cpu():
     with open("/proc/stat", encoding="ascii") as stream:
         values = [int(value) for value in stream.readline().split()[1:]]
     idle = values[3] + (values[4] if len(values) > 4 else 0)
-    return sum(values), idle
+    return sum(values[:8]), idle
 
 
 def cpu_percent():
