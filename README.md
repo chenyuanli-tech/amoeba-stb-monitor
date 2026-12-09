@@ -11,7 +11,7 @@ Quick start:
 4. SSID is preconfigured as `Amoeba`; set the Wi-Fi password and current STB API URL.
 5. Open the sketch in Arduino IDE, select NodeMCU 1.0 (ESP-12E Module), Verify, then Upload.
 
-The local API uses no API key or authentication. Restrict TCP 8765 to the trusted LAN; never expose it to the public internet.
+The local API uses no API key or authentication. It discovers network interfaces and selects the kernel default-route interface for throughput. Restrict TCP 8765 to the trusted LAN; never expose it to the public internet.
 
 ## Legacy experimental DTB path
 
