@@ -1,0 +1,9 @@
+#pragma once
+
+// Copy this file to amoeba_config.h and fill in your own values.
+// Do not commit amoeba_config.h: it contains Wi-Fi and API credentials.
+
+#define AMOEBA_WIFI_SSID "YOUR_WIFI_SSID"
+#define AMOEBA_WIFI_PASSWORD "YOUR_WIFI_PASSWORD"
+#define AMOEBA_API_URL "http://192.168.1.14:8765/api/v1/status"
+#define AMOEBA_API_TOKEN "PASTE_TOKEN_FROM_STB"
