@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Amoeba STB Monitor API. Python standard library only."""
+import glob
 import json
 import os
 import re
@@ -58,12 +59,13 @@ def memory_info():
 
 
 def temperature():
+    """Read thermal-zone and hwmon sysfs files without walking symlink dirs."""
+    paths = sorted(glob.glob("/sys/class/thermal/thermal_zone*/temp"))
+    paths += sorted(glob.glob("/sys/class/hwmon/hwmon*/temp*_input"))
     readings = []
-    for root, _, names in os.walk("/sys/class/thermal"):
-        if "temp" not in names:
-            continue
+    for path in paths:
         try:
-            with open(os.path.join(root, "temp"), encoding="ascii") as stream:
+            with open(path, encoding="ascii") as stream:
                 raw = int(stream.read().strip())
             if 1000 <= raw <= 150000:
                 readings.append(raw / 1000)
