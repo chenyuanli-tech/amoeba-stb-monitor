@@ -39,7 +39,17 @@ In Arduino IDE:
 
 Default I2C address is 0x3C. Some OLED modules use 0x3D; if yours does, change `OLED_ADDR` in the sketch.
 
-## 4. Open and flash
+## 4. OLED pages
+
+The display rotates through three pages every 5 seconds and refreshes API data every 2 seconds:
+
+- **SYSTEM:** CPU usage, RAM usage, and STB temperature in Celsius.
+- **NETWORK:** STB IP address, UP (upload rate), and DOWN (download rate) for `eth1`.
+- **STATUS:** API connection, Wi-Fi connection, STB uptime, and NodeMCU IP.
+
+There is no STORAGE page. Temperature is read from the API field `temperature_c`.
+
+## 5. Open and flash
 
 1. Open `amoeba_stb_oled.ino` from this folder.
 2. Select **Tools → Board → ESP8266 Boards → NodeMCU 1.0 (ESP-12E Module)**.
@@ -47,13 +57,22 @@ Default I2C address is 0x3C. Some OLED modules use 0x3D; if yours does, change `
 4. Recommended initial settings: **Upload Speed 115200**, **Flash Size 4MB (FS:2MB OTA:~1019KB)** if available.
 5. Click **Verify** first, then **Upload**.
 
-If the serial monitor is used, set it to **115200 baud**. The OLED refreshes every 2 seconds and rotates SYSTEM, NETWORK, and STATUS pages every 5 seconds. SYSTEM shows CPU and RAM only. NETWORK shows the STB IP, UP (upload), and DOWN (download). There is no STORAGE page and temperature is not displayed.
+If the serial monitor is used, set it to **115200 baud**.
 
-## 5. Before troubleshooting the OLED
+## 6. Temperature troubleshooting
 
-- Confirm the API is reachable from another device on the same LAN.
-- Confirm the token is current and copied without quotes or the `AMOEBA_API_TOKEN=` prefix.
-- Confirm the OLED is powered from 3.3V and shares GND with NodeMCU.
-- If the display stays blank, check the I2C address (0x3C/0x3D).
+The API reads Linux thermal-zone sensors first and hwmon sensors as a fallback. To inspect the STB sensor directly, run:
 
-The firmware uses HTTP on the trusted local network. Do not expose the API port (8765) to the public internet.
+```bash
+cat /sys/class/thermal/thermal_zone*/temp
+```
+
+A value such as `40000` means 40.0 °C. If no thermal-zone file is available, inspect:
+
+```bash
+for f in /sys/class/hwmon/hwmon*/temp*_input; do [ -r "$f" ] && echo "$f: $(cat "$f")"; done
+```
+
+If the API returns `"temperature_c": null`, the sensor is not being exposed through those sysfs paths or is not readable by the service.
+
+Before troubleshooting the OLED, confirm the API is reachable from another device on the same LAN and the token is current. Do not expose port 8765 to the public internet.
