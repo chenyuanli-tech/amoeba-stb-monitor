@@ -1,4 +1,5 @@
 import importlib.util
+import io
 import os
 import unittest
 from unittest import mock
@@ -30,17 +31,29 @@ class StorageInfoTests(unittest.TestCase):
         self.assertEqual(result["free_gb"], 4.0)
 
 
-class NetworkRateTests(unittest.TestCase):
+class MetricsTests(unittest.TestCase):
     def setUp(self):
         monitor_api._prev_net.clear()
+        monitor_api._prev_cpu = None
 
     @mock.patch("builtins.open")
-    def test_first_sample_is_zero(self, open_mock):
-        open_mock.side_effect = [
-            mock.mock_open(read_data="1000").return_value,
-            mock.mock_open(read_data="2000").return_value,
-            mock.mock_open(read_data="up").return_value,
-        ]
+    def test_memory_parser_reads_meminfo(self, open_mock):
+        open_mock.return_value.__enter__.return_value = io.StringIO(
+            "MemTotal:       1024000 kB\nMemAvailable:    512000 kB\n"
+        )
+        result = monitor_api.memory_info()
+        self.assertEqual(result["total_mb"], 1000)
+        self.assertEqual(result["used_mb"], 500)
+        self.assertEqual(result["percent"], 50.0)
+
+    @mock.patch("builtins.open")
+    def test_first_network_sample_is_zero(self, open_mock):
+        values = {
+            "/sys/class/net/eth1/statistics/rx_bytes": "1000",
+            "/sys/class/net/eth1/statistics/tx_bytes": "2000",
+            "/sys/class/net/eth1/operstate": "up",
+        }
+        open_mock.side_effect = lambda path, **kwargs: io.StringIO(values[path])
         with mock.patch.object(monitor_api, "INTERFACES", ["eth1"]):
             result = monitor_api.network_info(now=10.0)
         self.assertEqual(result["eth1"]["rx_mbps"], 0)
@@ -48,7 +61,6 @@ class NetworkRateTests(unittest.TestCase):
 
     def test_cpu_percent_is_bounded(self):
         with mock.patch.object(monitor_api, "read_cpu", side_effect=[(100, 50), (200, 100)]):
-            monitor_api._prev_cpu = None
             self.assertEqual(monitor_api.cpu_percent(), 0.0)
             value = monitor_api.cpu_percent()
             self.assertGreaterEqual(value, 0)
