@@ -11,16 +11,22 @@ Environment=AMOEBA_API_HOST=0.0.0.0
 Environment=AMOEBA_API_PORT=8765
 Environment=AMOEBA_STORAGE_PATH=/mnt/amoeba
 Environment=AMOEBA_INTERFACES=eth0,eth1
+EnvironmentFile=-/etc/amoeba-monitor/api.env
 ExecStart=/usr/bin/python3 /opt/amoeba-stb-monitor/monitor_api.py
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
 ProtectSystem=strict
 ProtectHome=true
-PrivateTmp=true
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true
+ProtectClock=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 ReadOnlyPaths=/proc /sys /mnt/amoeba
 
 [Install]
