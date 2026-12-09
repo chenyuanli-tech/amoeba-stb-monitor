@@ -42,7 +42,7 @@ Do not expose port 8765 to the public internet. The API requires bearer-token au
 
 A standalone Arduino IDE sketch is available at [`arduino/amoeba_stb_oled`](arduino/amoeba_stb_oled/README.md). Follow that guide to create the private `amoeba_config.h`, install the ESP8266 board package and libraries, select **NodeMCU 1.0 (ESP-12E Module)**, verify, and upload. This sketch folder is structured to open directly in Arduino IDE.
 
-Default API URL uses 192.168.1.14. Polling interval is 2 seconds; display pages rotate every 5 seconds. Firmware retries Wi-Fi automatically and marks API data offline when a request fails.
+Default API URL uses 192.168.1.14. Polling interval is 2 seconds; SYSTEM, NETWORK, and STATUS pages rotate every 5 seconds. SYSTEM shows CPU and RAM; NETWORK shows only the STB IP, UP (upload), and DOWN (download). Storage and temperature are not displayed on the OLED. Firmware retries Wi-Fi automatically and marks API data offline when a request fails.
 
 ## Test
 
