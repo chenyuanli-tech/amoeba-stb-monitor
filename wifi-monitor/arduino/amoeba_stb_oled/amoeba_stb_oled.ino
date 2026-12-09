@@ -26,7 +26,7 @@ unsigned long lastFetch = 0, lastPage = 0, lastWifiRetry = 0, lastSuccess = 0, l
 uint8_t page = 0;
 bool apiOnline = false, lastButtonReading = HIGH, stableButtonState = HIGH;
 float cpu = 0, ram = 0, tempC = NAN, rx = 0, tx = 0;
-String hostIp = "--", uptimeText = "--";
+String hostIp = "--", uptimeText = "--", interfaceName = "--";
 
 void header(const char* label) {
   display.clearDisplay();
@@ -72,8 +72,15 @@ void fetchStatus() {
       tempC = doc["temperature_c"].isNull() ? NAN : doc["temperature_c"].as<float>();
       hostIp = String((const char*)(doc["ip"] | "--"));
       uptimeText = formatUptime(doc["uptime_seconds"] | 0UL);
-      rx = doc["network"]["eth1"]["rx_mbps"] | 0.0;
-      tx = doc["network"]["eth1"]["tx_mbps"] | 0.0;
+      const char* selectedInterface = doc["primary_interface"] | "";
+      JsonVariantConst selectedLink = doc["network"][selectedInterface];
+      if (selectedLink.isNull()) {
+        selectedInterface = doc["network"]["eth1"].isNull() ? "eth0" : "eth1";
+        selectedLink = doc["network"][selectedInterface];
+      }
+      interfaceName = selectedLink.isNull() ? "--" : selectedInterface;
+      rx = selectedLink["rx_mbps"] | 0.0;
+      tx = selectedLink["tx_mbps"] | 0.0;
       parsed = true;
     }
   }
@@ -96,9 +103,10 @@ void drawSystem() {
 void drawNetwork() {
   header("NETWORK");
   display.setTextSize(1);
-  display.setCursor(0, 17); display.print("IP   "); display.print(hostIp);
-  display.setCursor(0, 33); display.printf("UP   %6.2f Mbps", tx);
-  display.setCursor(0, 49); display.printf("DOWN %6.2f Mbps", rx);
+  display.setCursor(0, 15); display.print("IF   "); display.print(interfaceName);
+  display.setCursor(0, 27); display.print("IP   "); display.print(hostIp);
+  display.setCursor(0, 39); display.printf("UP   %6.2f Mbps", tx);
+  display.setCursor(0, 51); display.printf("DOWN %6.2f Mbps", rx);
   display.display();
 }
 
