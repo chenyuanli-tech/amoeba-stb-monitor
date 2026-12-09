@@ -38,7 +38,7 @@ Test locally without credentials:
 curl http://127.0.0.1:8765/api/v1/status
 ```
 
-Metrics: CPU, RAM, temperature, storage, eth0/eth1 throughput and link state, IP, uptime, SSH and NetworkManager service state.
+Metrics: CPU, RAM, temperature, storage, network throughput and link state for detected interfaces, selected default-route interface, IP, uptime, SSH and NetworkManager service state. The API automatically discovers interfaces and selects the kernel default-route interface; set `AMOEBA_INTERFACES=eth0,eth1` only to override discovery.
 
 ## Security
 
@@ -54,7 +54,7 @@ Open `arduino/amoeba_stb_oled/amoeba_stb_oled.ino`. Copy `amoeba_config.h.exampl
 
 Install ESP8266 board package, Adafruit GFX, Adafruit SSD1306, and ArduinoJson. Select NodeMCU 1.0 (ESP-12E Module), Verify, then Upload.
 
-OLED pages: SYSTEM (CPU/RAM/temperature), NETWORK (IP/UP/DOWN), STATUS. Pages rotate every 30 seconds or advance immediately when D5 is pressed. API metrics refresh every 2 seconds.
+OLED pages: SYSTEM (CPU/RAM/temperature), NETWORK (selected interface, IP, UP/DOWN), STATUS. Pages rotate every 30 seconds or advance immediately when D5 is pressed. API metrics refresh every 2 seconds.
 
 ## Tests
 
