@@ -1,78 +1,57 @@
 # Amoeba STB OLED Monitor — Arduino IDE sketch
 
-This folder is a standalone Arduino IDE sketch for ESP8266 NodeMCU V3 + SSD1306 128x64.
+Standalone Arduino IDE firmware for NodeMCU V3 (ESP8266) + SSD1306 128x64.
 
-## 1. Prepare configuration
+## Wi-Fi configuration
 
-1. Copy `amoeba_config.h.example` in this folder.
-2. Rename the copy to `amoeba_config.h`.
-3. Open `amoeba_config.h` and set:
-   - `AMOEBA_WIFI_SSID`: your 2.4 GHz Wi-Fi network name.
-   - `AMOEBA_WIFI_PASSWORD`: Wi-Fi password.
-   - `AMOEBA_API_URL`: STB API URL. Default: `http://192.168.1.14:8765/api/v1/status`.
-   - `AMOEBA_API_TOKEN`: value of `AMOEBA_API_TOKEN` from `sudo cat /etc/amoeba-monitor/api.env` on the STB, without the variable name.
-4. Keep `amoeba_config.h` private. It is excluded by `.gitignore`.
+1. Copy `amoeba_config.h.example` to `amoeba_config.h` in this folder.
+2. SSID is preconfigured as `Amoeba`; set `AMOEBA_WIFI_PASSWORD` to that 2.4 GHz network's password.
+3. Set `AMOEBA_API_URL` to the STB's current address, e.g. `http://192.168.1.11:8765/api/v1/status`.
+4. No API token or Authorization header is required. Keep the local Wi-Fi password private; `amoeba_config.h` is ignored by Git.
 
-The ESP8266 and STB must be on the same LAN. Use a 2.4 GHz Wi-Fi SSID; ESP8266 does not support 5 GHz Wi-Fi.
+## Arduino dependencies
 
-## 2. Install Arduino IDE dependencies
+Install ESP8266 by ESP8266 Community using this Boards Manager URL:
+`https://arduino.esp8266.com/stable/package_esp8266com_index.json`
 
-In Arduino IDE:
+Install libraries: Adafruit GFX Library, Adafruit SSD1306, and ArduinoJson (v6 or v7).
 
-1. Open **File → Preferences**.
-2. Add this URL to **Additional Boards Manager URLs**:
-   `https://arduino.esp8266.com/stable/package_esp8266com_index.json`
-3. Open **Tools → Board → Boards Manager**, search for **esp8266**, and install **ESP8266 by ESP8266 Community**.
-4. Open **Sketch → Include Library → Manage Libraries** and install:
-   - **Adafruit GFX Library**
-   - **Adafruit SSD1306**
-   - **ArduinoJson** (version 6 or 7)
+## OLED and button wiring
 
-## 3. Wire the OLED
-
-| SSD1306 | NodeMCU V3 |
+| NodeMCU V3 | Connection |
 |---|---|
-| VCC | 3V3 |
-| GND | GND |
-| SCL | D1 / GPIO5 |
-| SDA | D2 / GPIO4 |
+| 3V3 | OLED VCC |
+| GND | OLED GND and one button leg |
+| D1 / GPIO5 | OLED SCL |
+| D2 / GPIO4 | OLED SDA |
+| D5 / GPIO14 | Other button leg |
 
-Default I2C address is 0x3C. Some OLED modules use 0x3D; if yours does, change `OLED_ADDR` in the sketch.
+Use a normally-open momentary pushbutton between D5 and GND. The firmware configures D5 as `INPUT_PULLUP`, so no external resistor is needed. D5 is separate from the OLED I2C pins. See the [ESP8266 GPIO reference](https://arduino-esp8266.readthedocs.io/en/latest/reference.html) and [Arduino button debounce guidance](https://docs.arduino.cc/built-in-examples/digital/Debounce/).
 
-## 4. OLED pages
+## Display pages
 
-The display rotates through three pages every 5 seconds and refreshes API data every 2 seconds:
+- SYSTEM: CPU, RAM, temperature.
+- NETWORK: STB IP, UP (upload), DOWN (download) on eth1.
+- STATUS: API, Wi-Fi, uptime, NodeMCU IP.
 
-- **SYSTEM:** CPU usage, RAM usage, and STB temperature in Celsius.
-- **NETWORK:** STB IP address, UP (upload rate), and DOWN (download rate) for `eth1`.
-- **STATUS:** API connection, Wi-Fi connection, STB uptime, and NodeMCU IP.
+Pages rotate automatically every **30 seconds**. Press the D5 button to advance immediately. Button input is debounced. API data refreshes every 2 seconds.
 
-There is no STORAGE page. Temperature is read from the API field `temperature_c`.
+## Build and flash
 
-## 5. Open and flash
+Open `amoeba_stb_oled.ino`, select **NodeMCU 1.0 (ESP-12E Module)** and the correct COM port, then click Verify and Upload. Serial Monitor: 115200 baud.
 
-1. Open `amoeba_stb_oled.ino` from this folder.
-2. Select **Tools → Board → ESP8266 Boards → NodeMCU 1.0 (ESP-12E Module)**.
-3. Select the correct USB/COM port.
-4. Recommended initial settings: **Upload Speed 115200**, **Flash Size 4MB (FS:2MB OTA:~1019KB)** if available.
-5. Click **Verify** first, then **Upload**.
+## STB API
 
-If the serial monitor is used, set it to **115200 baud**.
-
-## 6. Temperature troubleshooting
-
-The API reads Linux thermal-zone sensors first and hwmon sensors as a fallback. To inspect the STB sensor directly, run:
+Install/update on Armbian from the repository root:
 
 ```bash
-cat /sys/class/thermal/thermal_zone*/temp
+git pull origin feature/wifi-ssd1306-monitor
+sudo bash wifi-monitor/install-server.sh
+curl http://127.0.0.1:8765/api/v1/status
 ```
 
-A value such as `40000` means 40.0 °C. If no thermal-zone file is available, inspect:
+The API has no authentication. Any device that can reach TCP 8765 can read system metrics. Keep it on a trusted LAN, do not configure port forwarding, and restrict the port with a firewall where possible. Example for 192.168.1.0/24:
 
 ```bash
-for f in /sys/class/hwmon/hwmon*/temp*_input; do [ -r "$f" ] && echo "$f: $(cat "$f")"; done
+sudo ufw allow from 192.168.1.0/24 to any port 8765 proto tcp
 ```
-
-If the API returns `"temperature_c": null`, the sensor is not being exposed through those sysfs paths or is not readable by the service.
-
-Before troubleshooting the OLED, confirm the API is reachable from another device on the same LAN and the token is current. Do not expose port 8765 to the public internet.
