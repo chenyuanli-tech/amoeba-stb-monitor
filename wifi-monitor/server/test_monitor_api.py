@@ -1,7 +1,10 @@
 import importlib.util
 import io
 import os
+import threading
 import unittest
+from http.server import ThreadingHTTPServer
+from urllib.request import urlopen
 from unittest import mock
 
 MODULE_PATH = os.path.join(os.path.dirname(__file__), "monitor_api.py")
@@ -46,17 +49,13 @@ class MetricsTests(unittest.TestCase):
         self.assertEqual(result["used_mb"], 500)
         self.assertEqual(result["percent"], 50.0)
 
-    @mock.patch.object(monitor_api.glob, "glob", return_value=[
-        "/sys/class/thermal/thermal_zone0/temp"
-    ])
+    @mock.patch.object(monitor_api.glob, "glob", return_value=["/sys/class/thermal/thermal_zone0/temp"])
     @mock.patch("builtins.open")
-    def test_temperature_reads_thermal_zone_symlink_path(self, open_mock, glob_mock):
+    def test_temperature_reads_thermal_zone(self, open_mock, glob_mock):
         open_mock.return_value.__enter__.return_value = io.StringIO("40000\n")
         self.assertEqual(monitor_api.temperature(), 40.0)
 
-    @mock.patch.object(monitor_api.glob, "glob", side_effect=[
-        [], ["/sys/class/hwmon/hwmon0/temp1_input"]
-    ])
+    @mock.patch.object(monitor_api.glob, "glob", side_effect=[[], ["/sys/class/hwmon/hwmon0/temp1_input"]])
     @mock.patch("builtins.open")
     def test_temperature_falls_back_to_hwmon(self, open_mock, glob_mock):
         open_mock.return_value.__enter__.return_value = io.StringIO("42500\n")
@@ -81,6 +80,23 @@ class MetricsTests(unittest.TestCase):
             value = monitor_api.cpu_percent()
             self.assertGreaterEqual(value, 0)
             self.assertLessEqual(value, 100)
+
+
+class UnauthenticatedApiTests(unittest.TestCase):
+    def test_status_endpoint_is_accessible_without_credentials(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), monitor_api.Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        payload = {"device": "test", "temperature_c": 40.0}
+        thread.start()
+        try:
+            with mock.patch.object(monitor_api, "snapshot", return_value=payload):
+                with urlopen(f"http://127.0.0.1:{server.server_port}/api/v1/status") as response:
+                    self.assertEqual(response.status, 200)
+                    self.assertIn('"temperature_c":40.0', response.read().decode())
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
 
 
 if __name__ == "__main__":
