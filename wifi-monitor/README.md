@@ -15,31 +15,43 @@ Default I2C address: 0x3C (some modules use 0x3D).
 
 ## Install API on Armbian
 
-Copy this wifi-monitor directory to the STB, then run:
+Copy this `wifi-monitor` directory to the STB, then run:
 
     cd wifi-monitor
     sudo bash install-server.sh
+
+The installer creates a random bearer token at `/etc/amoeba-monitor/api.env`, configures the systemd service, and starts the API. Retrieve the token:
+
+    sudo cat /etc/amoeba-monitor/api.env
+
+Keep this token private. Paste its value (without `AMOEBA_API_TOKEN=`) into `API_TOKEN` in `firmware/amoeba_stb_oled.ino` before flashing.
 
 Service listens on TCP port 8765. Endpoint:
 
     http://192.168.1.14:8765/api/v1/status
 
-Python 3 standard library only. Metrics: CPU, RAM, thermal-zone temperature, storage at /mnt/amoeba, eth0/eth1 throughput and link state, IP, uptime, SSH and NetworkManager service state.
+Python 3 standard library only. Metrics: CPU, RAM, thermal-zone temperature, storage at `/mnt/amoeba`, eth0/eth1 throughput and link state, IP, uptime, SSH and NetworkManager service state. Storage is reported online only when the configured path is an actual mount point.
 
 If UFW is enabled, permit only the trusted LAN, for example:
 
     sudo ufw allow from 192.168.1.0/24 to any port 8765 proto tcp
 
-Do not expose port 8765 to the public internet. Optional bearer token: set AMOEBA_API_TOKEN in a systemd override and enter the same token in the firmware.
+Do not expose port 8765 to the public internet. The API requires bearer-token authentication on every endpoint.
 
 ## Flash NodeMCU
 
-Install Arduino IDE, ESP8266 board package, and libraries Adafruit GFX, Adafruit SSD1306, and ArduinoJson (6.x or 7.x). Open firmware/amoeba_stb_oled.ino, set WIFI_SSID, WIFI_PASSWORD, and API_URL, select NodeMCU 1.0 (ESP-12E Module), then flash over USB.
+Install Arduino IDE, ESP8266 board package, and libraries Adafruit GFX, Adafruit SSD1306, and ArduinoJson (6.x or 7.x). Open `firmware/amoeba_stb_oled.ino`, set `WIFI_SSID`, `WIFI_PASSWORD`, `API_URL`, and `API_TOKEN`, select NodeMCU 1.0 (ESP-12E Module), then flash over USB.
 
-Default API URL uses 192.168.1.14. Change if the STB IP differs. Polling interval is 2 seconds; display pages rotate every 5 seconds.
+Default API URL uses 192.168.1.14. Change if the STB IP differs. Polling interval is 2 seconds; display pages rotate every 5 seconds. Firmware retries Wi-Fi automatically and marks API data offline when a request fails.
 
 ## Test
 
-    curl -s http://127.0.0.1:8765/api/v1/status
+    curl -H "Authorization: Bearer YOUR_TOKEN" http://127.0.0.1:8765/api/v1/status
 
-First network-rate sample is zero because it establishes the counter baseline. eth1 is shown as the primary WAN rate.
+The first network-rate sample is zero because it establishes the counter baseline. eth1 is shown as the primary WAN rate.
+
+## Tests
+
+Run the standard-library test suite from the repository root:
+
+    python3 -m unittest discover -s wifi-monitor/server -p 'test_*.py'
