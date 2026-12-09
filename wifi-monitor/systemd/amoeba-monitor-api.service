@@ -1,0 +1,31 @@
+[Unit]
+Description=Amoeba STB Monitor HTTP API (LAN, no authentication)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=amoeba-monitor
+Group=amoeba-monitor
+Environment=AMOEBA_API_HOST=0.0.0.0
+Environment=AMOEBA_API_PORT=8765
+Environment=AMOEBA_STORAGE_PATH=/mnt/amoeba
+Environment=AMOEBA_INTERFACES=auto
+ExecStart=/usr/bin/python3 /opt/amoeba-stb-monitor/monitor_api.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

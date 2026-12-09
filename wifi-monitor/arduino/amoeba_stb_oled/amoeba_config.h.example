@@ -1,0 +1,6 @@
+#pragma once
+
+// Copy this file to amoeba_config.h. Keep your Wi-Fi password private.
+#define AMOEBA_WIFI_SSID "Amoeba"
+#define AMOEBA_WIFI_PASSWORD "YOUR_WIFI_PASSWORD"
+#define AMOEBA_API_URL "http://192.168.1.11:8765/api/v1/status"
