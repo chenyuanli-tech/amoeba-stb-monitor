@@ -1,5 +1,5 @@
 [Unit]
-Description=Amoeba STB Monitor HTTP API
+Description=Amoeba STB Monitor HTTP API (LAN, no authentication)
 After=network-online.target
 Wants=network-online.target
 
@@ -11,7 +11,6 @@ Environment=AMOEBA_API_HOST=0.0.0.0
 Environment=AMOEBA_API_PORT=8765
 Environment=AMOEBA_STORAGE_PATH=/mnt/amoeba
 Environment=AMOEBA_INTERFACES=eth0,eth1
-EnvironmentFile=-/etc/amoeba-monitor/api.env
 ExecStart=/usr/bin/python3 /opt/amoeba-stb-monitor/monitor_api.py
 Restart=on-failure
 RestartSec=3
