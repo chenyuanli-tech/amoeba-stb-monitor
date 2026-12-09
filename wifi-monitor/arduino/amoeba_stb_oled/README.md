@@ -47,7 +47,7 @@ Default I2C address is 0x3C. Some OLED modules use 0x3D; if yours does, change `
 4. Recommended initial settings: **Upload Speed 115200**, **Flash Size 4MB (FS:2MB OTA:~1019KB)** if available.
 5. Click **Verify** first, then **Upload**.
 
-If the serial monitor is used, set it to **115200 baud**. The OLED refreshes every 2 seconds and rotates SYSTEM, NETWORK, STORAGE, and STATUS pages every 5 seconds.
+If the serial monitor is used, set it to **115200 baud**. The OLED refreshes every 2 seconds and rotates SYSTEM, NETWORK, and STATUS pages every 5 seconds. SYSTEM shows CPU and RAM only. NETWORK shows the STB IP, UP (upload), and DOWN (download). There is no STORAGE page and temperature is not displayed.
 
 ## 5. Before troubleshooting the OLED
 
