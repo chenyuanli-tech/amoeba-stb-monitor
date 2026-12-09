@@ -14,7 +14,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HOST = os.getenv("AMOEBA_API_HOST", "0.0.0.0")
 PORT = int(os.getenv("AMOEBA_API_PORT", "8765"))
 STORAGE_PATH = os.getenv("AMOEBA_STORAGE_PATH", "/mnt/amoeba")
-INTERFACES = [item.strip() for item in os.getenv("AMOEBA_INTERFACES", "eth0,eth1").split(",") if item.strip()]
+INTERFACES_SETTING = os.getenv("AMOEBA_INTERFACES", "auto").strip()
+INTERFACES = None if INTERFACES_SETTING.lower() == "auto" else [item.strip() for item in INTERFACES_SETTING.split(",") if item.strip()]
 _metrics_lock = threading.Lock()
 _prev_cpu = None
 _prev_net = {}
@@ -71,10 +72,38 @@ def temperature():
     return round(max(readings), 1) if readings else None
 
 
+def available_interfaces():
+    if INTERFACES is not None:
+        return INTERFACES
+    return sorted(
+        os.path.basename(path)
+        for path in glob.glob("/sys/class/net/*")
+        if os.path.basename(path) != "lo"
+    )
+
+
+def default_route_interface():
+    """Return the interface selected by the kernel's lowest-metric IPv4 default route."""
+    candidates = []
+    try:
+        with open("/proc/net/route", encoding="ascii") as stream:
+            next(stream, None)
+            for line in stream:
+                fields = line.split()
+                if len(fields) < 7:
+                    continue
+                interface, destination, _gateway, flags, _ref, _use, metric = fields[:7]
+                if destination == "00000000" and int(flags, 16) & 0x1:
+                    candidates.append((int(metric), interface))
+    except (OSError, ValueError):
+        pass
+    return min(candidates)[1] if candidates else None
+
+
 def network_info(now=None):
     current_time = time.monotonic() if now is None else now
     result = {}
-    for interface in INTERFACES:
+    for interface in available_interfaces():
         base = f"/sys/class/net/{interface}"
         try:
             with open(base + "/statistics/rx_bytes", encoding="ascii") as stream:
@@ -135,6 +164,17 @@ def host_ip():
         return "unavailable"
 
 
+def primary_interface(network):
+    route_interface = default_route_interface()
+    if route_interface in network:
+        return route_interface
+    active = [name for name, values in network.items() if values.get("state") == "up"]
+    for preferred in ("eth1", "eth0"):
+        if preferred in active:
+            return preferred
+    return active[0] if active else None
+
+
 def snapshot():
     try:
         with open("/proc/uptime", encoding="ascii") as stream:
@@ -154,6 +194,7 @@ def snapshot():
         "memory": memory_info(),
         "storage": storage_info(),
         "network": network,
+        "primary_interface": primary_interface(network),
         "services": {"ssh": service_state("ssh"), "network_manager": service_state("NetworkManager")},
         "timestamp": int(time.time()),
     }
