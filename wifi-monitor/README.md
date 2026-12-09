@@ -1,57 +1,63 @@
 # Amoeba STB Mini Monitor — Wi-Fi OLED
 
-Wi-Fi monitor for ZTE B860H V1 running Armbian. The ESP8266 drives the SSD1306 OLED locally; the STB exposes metrics over the LAN. No STB GPIO/I2C pins or DTB changes are required.
+Monitor ZTE B860H V1 running Armbian. NodeMCU V3 drives SSD1306 over I2C and reads metrics over the local network. No STB GPIO or DTB changes are required.
 
 ## Hardware
 
-| OLED SSD1306 | NodeMCU V3 |
+| Connection | NodeMCU V3 |
 |---|---|
-| VCC | 3V3 |
-| GND | GND |
-| SCL | D1 / GPIO5 |
-| SDA | D2 / GPIO4 |
+| OLED VCC | 3V3 |
+| OLED GND | GND |
+| OLED SCL | D1 / GPIO5 |
+| OLED SDA | D2 / GPIO4 |
+| Pushbutton leg 1 | D5 / GPIO14 |
+| Pushbutton leg 2 | GND |
 
-Default I2C address: 0x3C (some modules use 0x3D).
+Use a normally-open momentary button. Firmware uses the internal pull-up on D5.
 
 ## Install API on Armbian
 
-Copy this `wifi-monitor` directory to the STB, then run:
+From the repository directory on the STB:
 
-    cd wifi-monitor
-    sudo bash install-server.sh
+```bash
+git pull origin feature/wifi-ssd1306-monitor
+sudo bash wifi-monitor/install-server.sh
+```
 
-The installer creates a random bearer token at `/etc/amoeba-monitor/api.env`, configures the systemd service, and starts the API. Retrieve the token:
+The installer updates the API and systemd service, and removes the old `/etc/amoeba-monitor/api.env` token file.
 
-    sudo cat /etc/amoeba-monitor/api.env
+API endpoint (replace the address if the STB IP changes):
 
-Keep this token private. Paste its value (without `AMOEBA_API_TOKEN=`) into `AMOEBA_API_TOKEN` in the local `amoeba_config.h` file before flashing. Never commit that file.
+```text
+http://192.168.1.11:8765/api/v1/status
+```
 
-Service listens on TCP port 8765. Endpoint:
+Test locally without credentials:
 
-    http://192.168.1.14:8765/api/v1/status
+```bash
+curl http://127.0.0.1:8765/api/v1/status
+```
 
-Python 3 standard library only. Metrics: CPU, RAM, thermal-zone temperature, storage at `/mnt/amoeba`, eth0/eth1 throughput and link state, IP, uptime, SSH and NetworkManager service state. Storage is reported online only when the configured path is an actual mount point.
+Metrics: CPU, RAM, temperature, storage, eth0/eth1 throughput and link state, IP, uptime, SSH and NetworkManager service state.
 
-If UFW is enabled, permit only the trusted LAN, for example:
+## Security
 
-    sudo ufw allow from 192.168.1.0/24 to any port 8765 proto tcp
+There is no API key or authentication. Any device that can reach TCP port 8765 can read system metrics. Keep the API on a trusted private LAN, do not expose it to the internet or configure router port forwarding, and restrict access with a firewall. Example for 192.168.1.0/24:
 
-Do not expose port 8765 to the public internet. The API requires bearer-token authentication on every endpoint.
+```bash
+sudo ufw allow from 192.168.1.0/24 to any port 8765 proto tcp
+```
 
 ## Flash NodeMCU
 
-A standalone Arduino IDE sketch is available at [`arduino/amoeba_stb_oled`](arduino/amoeba_stb_oled/README.md). Follow that guide to create the private `amoeba_config.h`, install the ESP8266 board package and libraries, select **NodeMCU 1.0 (ESP-12E Module)**, verify, and upload. This sketch folder is structured to open directly in Arduino IDE.
+Open `arduino/amoeba_stb_oled/amoeba_stb_oled.ino`. Copy `amoeba_config.h.example` to `amoeba_config.h`; SSID is set to `Amoeba`, fill in its Wi-Fi password and the current STB API URL. No API token is needed.
 
-Default API URL uses 192.168.1.14. Polling interval is 2 seconds; SYSTEM, NETWORK, and STATUS pages rotate every 5 seconds. SYSTEM shows CPU and RAM; NETWORK shows only the STB IP, UP (upload), and DOWN (download). Storage and temperature are not displayed on the OLED. Firmware retries Wi-Fi automatically and marks API data offline when a request fails.
+Install ESP8266 board package, Adafruit GFX, Adafruit SSD1306, and ArduinoJson. Select NodeMCU 1.0 (ESP-12E Module), Verify, then Upload.
 
-## Test
-
-    curl -H "Authorization: Bearer YOUR_TOKEN" http://127.0.0.1:8765/api/v1/status
-
-The first network-rate sample is zero because it establishes the counter baseline. eth1 is shown as the primary WAN rate.
+OLED pages: SYSTEM (CPU/RAM/temperature), NETWORK (IP/UP/DOWN), STATUS. Pages rotate every 30 seconds or advance immediately when D5 is pressed. API metrics refresh every 2 seconds.
 
 ## Tests
 
-Run the standard-library test suite from the repository root:
-
-    python3 -m unittest discover -s wifi-monitor/server -p 'test_*.py'
+```bash
+python3 -m unittest discover -s wifi-monitor/server -p 'test_*.py'
+```
