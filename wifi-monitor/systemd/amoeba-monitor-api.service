@@ -27,7 +27,6 @@ ProtectClock=true
 RestrictSUIDSGID=true
 LockPersonality=true
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
-ReadOnlyPaths=/proc /sys /mnt/amoeba
 
 [Install]
 WantedBy=multi-user.target
