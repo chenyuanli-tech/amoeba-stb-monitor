@@ -74,6 +74,32 @@ class MetricsTests(unittest.TestCase):
         self.assertEqual(result["eth1"]["rx_mbps"], 0)
         self.assertEqual(result["eth1"]["tx_mbps"], 0)
 
+    @mock.patch("builtins.open")
+    def test_default_route_uses_lowest_metric(self, open_mock):
+        route_table = (
+            "Iface Destination Gateway Flags RefCnt Use Metric Mask\n"
+            "eth0 00000000 0101A8C0 0003 0 0 200 00000000\n"
+            "eth1 00000000 0101A8C0 0003 0 0 100 00000000\n"
+        )
+        open_mock.return_value.__enter__.return_value = io.StringIO(route_table)
+        self.assertEqual(monitor_api.default_route_interface(), "eth1")
+
+    def test_primary_interface_prefers_kernel_default_route(self):
+        network = {
+            "eth0": {"state": "up"},
+            "eth1": {"state": "up"},
+        }
+        with mock.patch.object(monitor_api, "default_route_interface", return_value="eth0"):
+            self.assertEqual(monitor_api.primary_interface(network), "eth0")
+
+    def test_primary_interface_falls_back_to_active_ethernet(self):
+        network = {
+            "eth0": {"state": "up"},
+            "eth1": {"state": "missing"},
+        }
+        with mock.patch.object(monitor_api, "default_route_interface", return_value=None):
+            self.assertEqual(monitor_api.primary_interface(network), "eth0")
+
     def test_cpu_percent_is_bounded(self):
         with mock.patch.object(monitor_api, "read_cpu", side_effect=[(100, 50), (200, 100)]):
             self.assertEqual(monitor_api.cpu_percent(), 0.0)
