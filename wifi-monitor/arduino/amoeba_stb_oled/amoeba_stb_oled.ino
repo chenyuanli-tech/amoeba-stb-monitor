@@ -7,7 +7,6 @@
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
-#include <math.h>
 
 #define OLED_WIDTH 128
 #define OLED_HEIGHT 64
@@ -28,9 +27,8 @@ unsigned long lastSuccess = 0;
 uint8_t page = 0;
 bool apiOnline = false;
 
-float cpu = 0, ram = 0, tempC = NAN, rx = 0, tx = 0;
-float diskUsed = 0, diskTotal = 0;
-String hostIp = "--", eth0State = "--", eth1State = "--", uptimeText = "--";
+float cpu = 0, ram = 0, rx = 0, tx = 0;
+String hostIp = "--", uptimeText = "--";
 
 void header(const char* label) {
   display.clearDisplay();
@@ -83,13 +81,8 @@ void fetchStatus() {
     if (!error) {
       cpu = doc["cpu_percent"] | 0.0;
       ram = doc["memory"]["percent"] | 0.0;
-      tempC = doc["temperature_c"].isNull() ? NAN : doc["temperature_c"].as<float>();
-      diskUsed = doc["storage"]["used_gb"] | 0.0;
-      diskTotal = doc["storage"]["total_gb"] | 0.0;
       hostIp = String((const char*)(doc["ip"] | "--"));
       uptimeText = formatUptime(doc["uptime_seconds"] | 0UL);
-      eth0State = String((const char*)(doc["network"]["eth0"]["state"] | "n/a"));
-      eth1State = String((const char*)(doc["network"]["eth1"]["state"] | "n/a"));
       rx = doc["network"]["eth1"]["rx_mbps"] | 0.0;
       tx = doc["network"]["eth1"]["tx_mbps"] | 0.0;
       parsed = true;
@@ -103,13 +96,12 @@ void fetchStatus() {
 
 void drawSystem() {
   header("SYSTEM");
-  centerText(isnan(tempC) ? "-- C" : String(tempC, 1) + " C", 15, 2);
   display.setTextSize(1);
-  display.setCursor(0, 40);
+  display.setCursor(0, 22);
   display.printf("CPU  %4.1f%%", cpu);
-  display.setCursor(0, 52);
+  display.setCursor(0, 40);
   display.printf("RAM  %4.1f%%", ram);
-  display.setCursor(82, 52);
+  display.setCursor(82, 40);
   display.print("ONLINE");
   display.display();
 }
@@ -118,33 +110,12 @@ void drawNetwork() {
   header("NETWORK");
   display.setTextSize(1);
   display.setCursor(0, 15);
-  display.print("STB IP: ");
+  display.print("IP: ");
   display.print(hostIp);
-  display.setCursor(0, 29);
-  display.printf("DOWN %5.2f Mbps", rx);
-  display.setCursor(0, 41);
-  display.printf("UP   %5.2f Mbps", tx);
-  display.setCursor(0, 53);
-  display.print("eth0 ");
-  display.print(eth0State);
-  display.setCursor(75, 53);
-  display.print("eth1 ");
-  display.print(eth1State);
-  display.display();
-}
-
-void drawStorage() {
-  header("STORAGE");
-  display.setTextSize(1);
-  display.setCursor(0, 17);
-  display.print("HDD USED");
-  if (diskTotal > 0) {
-    centerText(String(diskUsed, 1) + " / " + String(diskTotal, 1) + " GB", 31, 2);
-  } else {
-    centerText("NOT MOUNTED", 31, 1);
-  }
-  display.setCursor(0, 55);
-  display.print("/mnt/amoeba");
+  display.setCursor(0, 30);
+  display.printf("UP   %6.2f Mbps", tx);
+  display.setCursor(0, 46);
+  display.printf("DOWN %6.2f Mbps", rx);
   display.display();
 }
 
@@ -182,7 +153,6 @@ void drawDisplay() {
   switch (page) {
     case 0: drawSystem(); break;
     case 1: drawNetwork(); break;
-    case 2: drawStorage(); break;
     default: drawStatus(); break;
   }
 }
@@ -225,7 +195,7 @@ void loop() {
 
   if (now - lastPage >= PAGE_MS) {
     lastPage = now;
-    page = (page + 1) % 4;
+    page = (page + 1) % 3;
     drawDisplay();
   }
 
