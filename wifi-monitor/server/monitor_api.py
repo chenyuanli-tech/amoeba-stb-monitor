@@ -45,7 +45,7 @@ def memory_info():
     values = {}
     with open("/proc/meminfo", encoding="ascii") as stream:
         for line in stream:
-            match = re.match(r"^(MemTotal|MemAvailable):\\s+(\\d+)", line)
+            match = re.match(r"^(MemTotal|MemAvailable):\s+(\d+)", line)
             if match:
                 values[match.group(1)] = int(match.group(2)) * 1024
     total = values.get("MemTotal", 0)
