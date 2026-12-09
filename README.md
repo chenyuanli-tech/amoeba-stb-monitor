@@ -2,12 +2,16 @@
 
 ## Recommended: Wi-Fi OLED monitor (NodeMCU V3 + SSD1306)
 
-For the NodeMCU V3 / 0.96-inch SSD1306 build, use the Wi-Fi implementation in [wifi-monitor](wifi-monitor/README.md). The ESP8266 drives the OLED over local I2C and reads metrics from the Armbian HTTP API on the B860H V1. It refreshes every 2 seconds and does not require STB GPIO wiring or DTB changes.
+Use [wifi-monitor](wifi-monitor/README.md) for the NodeMCU V3 / SSD1306 implementation. ESP8266 reads metrics from the Armbian HTTP API over the trusted LAN and refreshes every 2 seconds. OLED pages rotate every 30 seconds or advance immediately with a pushbutton between D5 and GND.
 
 Quick start:
-1. Copy the wifi-monitor directory to the STB.
-2. Run sudo bash install-server.sh from that directory.
-3. Set Wi-Fi credentials and the STB API URL in firmware/amoeba_stb_oled.ino, then flash the NodeMCU.
+1. Copy the repository to the STB.
+2. Run `sudo bash wifi-monitor/install-server.sh`.
+3. Copy `wifi-monitor/arduino/amoeba_stb_oled/amoeba_config.h.example` to `amoeba_config.h` in the same folder.
+4. SSID is preconfigured as `Amoeba`; set the Wi-Fi password and current STB API URL.
+5. Open the sketch in Arduino IDE, select NodeMCU 1.0 (ESP-12E Module), Verify, then Upload.
+
+The local API uses no API key or authentication. Restrict TCP 8765 to the trusted LAN; never expose it to the public internet.
 
 ## Legacy experimental DTB path
 
@@ -49,4 +53,4 @@ The installer backs up the existing DTB and does not reboot automatically.
 The SoC pinmux mapping is verified in the Ophub Linux source. It does **not** prove that the B860H board's X2 TTL connector is routed to these SoC pads. Do not wire OLED or reboot into the modified DTB until PCB routing, 3.3 V logic compatibility, and recovery method are verified.
 
 ## Kernel version caveat
-The workflow requests exactly `6.12.114` and does not auto-select a newer kernel. If Ophub no longer exposes that source revision, the build must fail rather than silently building against a different kernel. Inspect the generated package before installation.
+The workflow requests exactly `6.12.114` and does not auto-select a newer kernel. If Ophub no longer exposes that source revision, the build must fail rather than silently building against a different version. Inspect the generated package before installation.
