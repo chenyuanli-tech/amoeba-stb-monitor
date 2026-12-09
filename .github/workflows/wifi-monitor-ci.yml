@@ -1,0 +1,25 @@
+name: Wi-Fi Monitor CI
+
+on:
+  push:
+    branches:
+      - feature/wifi-ssd1306-monitor
+  pull_request:
+    paths:
+      - "wifi-monitor/**"
+      - ".github/workflows/wifi-monitor-ci.yml"
+
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile API and tests
+        run: python -m py_compile wifi-monitor/server/monitor_api.py wifi-monitor/server/test_monitor_api.py
+      - name: Run unit tests
+        run: python -m unittest discover -s wifi-monitor/server -p 'test_*.py'
+      - name: Validate installer syntax
+        run: bash -n wifi-monitor/install-server.sh
