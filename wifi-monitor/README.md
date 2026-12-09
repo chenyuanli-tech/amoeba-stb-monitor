@@ -24,7 +24,7 @@ The installer creates a random bearer token at `/etc/amoeba-monitor/api.env`, co
 
     sudo cat /etc/amoeba-monitor/api.env
 
-Keep this token private. Paste its value (without `AMOEBA_API_TOKEN=`) into `API_TOKEN` in `firmware/amoeba_stb_oled.ino` before flashing.
+Keep this token private. Paste its value (without `AMOEBA_API_TOKEN=`) into `AMOEBA_API_TOKEN` in the local `amoeba_config.h` file before flashing. Never commit that file.
 
 Service listens on TCP port 8765. Endpoint:
 
@@ -40,9 +40,9 @@ Do not expose port 8765 to the public internet. The API requires bearer-token au
 
 ## Flash NodeMCU
 
-Install Arduino IDE, ESP8266 board package, and libraries Adafruit GFX, Adafruit SSD1306, and ArduinoJson (6.x or 7.x). Open `firmware/amoeba_stb_oled.ino`, set `WIFI_SSID`, `WIFI_PASSWORD`, `API_URL`, and `API_TOKEN`, select NodeMCU 1.0 (ESP-12E Module), then flash over USB.
+A standalone Arduino IDE sketch is available at [`arduino/amoeba_stb_oled`](arduino/amoeba_stb_oled/README.md). Follow that guide to create the private `amoeba_config.h`, install the ESP8266 board package and libraries, select **NodeMCU 1.0 (ESP-12E Module)**, verify, and upload. This sketch folder is structured to open directly in Arduino IDE.
 
-Default API URL uses 192.168.1.14. Change if the STB IP differs. Polling interval is 2 seconds; display pages rotate every 5 seconds. Firmware retries Wi-Fi automatically and marks API data offline when a request fails.
+Default API URL uses 192.168.1.14. Polling interval is 2 seconds; display pages rotate every 5 seconds. Firmware retries Wi-Fi automatically and marks API data offline when a request fails.
 
 ## Test
 
