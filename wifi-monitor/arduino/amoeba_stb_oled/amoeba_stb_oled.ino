@@ -27,7 +27,7 @@ unsigned long lastSuccess = 0;
 uint8_t page = 0;
 bool apiOnline = false;
 
-float cpu = 0, ram = 0, rx = 0, tx = 0;
+float cpu = 0, ram = 0, tempC = NAN, rx = 0, tx = 0;
 String hostIp = "--", uptimeText = "--";
 
 void header(const char* label) {
@@ -81,6 +81,7 @@ void fetchStatus() {
     if (!error) {
       cpu = doc["cpu_percent"] | 0.0;
       ram = doc["memory"]["percent"] | 0.0;
+      tempC = doc["temperature_c"].isNull() ? NAN : doc["temperature_c"].as<float>();
       hostIp = String((const char*)(doc["ip"] | "--"));
       uptimeText = formatUptime(doc["uptime_seconds"] | 0UL);
       rx = doc["network"]["eth1"]["rx_mbps"] | 0.0;
@@ -97,24 +98,30 @@ void fetchStatus() {
 void drawSystem() {
   header("SYSTEM");
   display.setTextSize(1);
-  display.setCursor(0, 22);
+  display.setCursor(0, 17);
   display.printf("CPU  %4.1f%%", cpu);
-  display.setCursor(0, 40);
+  display.setCursor(0, 31);
   display.printf("RAM  %4.1f%%", ram);
-  display.setCursor(82, 40);
-  display.print("ONLINE");
+  display.setCursor(0, 45);
+  display.print("TEMP ");
+  if (isnan(tempC)) {
+    display.print("--");
+  } else {
+    display.print(tempC, 1);
+    display.print(" C");
+  }
   display.display();
 }
 
 void drawNetwork() {
   header("NETWORK");
   display.setTextSize(1);
-  display.setCursor(0, 15);
-  display.print("IP: ");
+  display.setCursor(0, 17);
+  display.print("IP   ");
   display.print(hostIp);
-  display.setCursor(0, 30);
+  display.setCursor(0, 33);
   display.printf("UP   %6.2f Mbps", tx);
-  display.setCursor(0, 46);
+  display.setCursor(0, 49);
   display.printf("DOWN %6.2f Mbps", rx);
   display.display();
 }
