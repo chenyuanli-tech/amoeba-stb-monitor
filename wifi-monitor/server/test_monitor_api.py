@@ -46,6 +46,22 @@ class MetricsTests(unittest.TestCase):
         self.assertEqual(result["used_mb"], 500)
         self.assertEqual(result["percent"], 50.0)
 
+    @mock.patch.object(monitor_api.glob, "glob", return_value=[
+        "/sys/class/thermal/thermal_zone0/temp"
+    ])
+    @mock.patch("builtins.open")
+    def test_temperature_reads_thermal_zone_symlink_path(self, open_mock, glob_mock):
+        open_mock.return_value.__enter__.return_value = io.StringIO("40000\n")
+        self.assertEqual(monitor_api.temperature(), 40.0)
+
+    @mock.patch.object(monitor_api.glob, "glob", side_effect=[
+        [], ["/sys/class/hwmon/hwmon0/temp1_input"]
+    ])
+    @mock.patch("builtins.open")
+    def test_temperature_falls_back_to_hwmon(self, open_mock, glob_mock):
+        open_mock.return_value.__enter__.return_value = io.StringIO("42500\n")
+        self.assertEqual(monitor_api.temperature(), 42.5)
+
     @mock.patch("builtins.open")
     def test_first_network_sample_is_zero(self, open_mock):
         values = {
