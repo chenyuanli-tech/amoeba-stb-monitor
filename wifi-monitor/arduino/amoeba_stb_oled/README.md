@@ -31,7 +31,7 @@ Use a normally-open momentary pushbutton between D5 and GND. The firmware config
 ## Display pages
 
 - SYSTEM: CPU, RAM, temperature.
-- NETWORK: STB IP, UP (upload), DOWN (download) on eth1.
+- NETWORK: selected default-route interface, STB IP, UP (upload), DOWN (download). The API discovers interfaces automatically; it does not assume eth1 exists.
 - STATUS: API, Wi-Fi, uptime, NodeMCU IP.
 
 Pages rotate automatically every **30 seconds**. Press the D5 button to advance immediately. Button input is debounced. API data refreshes every 2 seconds.
